@@ -61,7 +61,7 @@ It's one program, `HC3.exe`. There's no installer to run, no account to make and
 ### Made to fit
 - **Scaling per screen,** separate scaling for the head unit and for menus and pop-outs.
 - **RGB lighting effects,** or turn every effect off for a calm, still look.
-- **Fast startup,** start with Windows, and Start menu and taskbar shortcuts.
+- **Ready when it opens:** your library, covers and every page load first. Start with Windows, and Start menu and taskbar shortcuts.
 
 ### For streamers *(optional)*
 - **Song requests from chat,** vote-to-skip and moderator controls through the streaming tools you already use.
@@ -91,42 +91,18 @@ HC3 tells you when a new version is out, and you choose when to update.
 
 ## Plugins
 
-Plugins add features to HC3. They're separate add-ons made by other people: they aren't part of HC3, and each has its own terms. You manage them in **Settings › Plugins**.
+Plugins add features to HC3. They're made by other people: they aren't part of HC3, and each has its own terms.
 
-**Add one:** put its file in the Plugins folder (**Settings › Plugins › Open Plugins folder**). HC3 finds it by itself and asks before it runs it for the first time.
+1. Open **Settings › Plugins** and choose **Open Plugins folder**.
+2. Put the plugin's `.dll` or `.zip` in that folder. Don't unpack it.
+3. HC3 finds it by itself and asks: **Enable**, **Not now** or **Remove**. Nothing in a plugin runs before you choose **Enable**, and HC3 asks again if its files change.
 
-### Make your own
+You can switch a plugin off or remove it at any time in **Settings › Plugins**, without a restart.
 
-1. In HC3, choose **Settings › Plugins › Create a plugin**. HC3 puts the *HC3 Plugin Kit* in your Documents, with a small example that builds as it is.
-2. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download).
-3. Change `plugin.json` and write your plugin in `PluginEntry.cs`.
-4. Run `dotnet build -c Release` in the `MyPlugin` folder.
-5. Put `MyPlugin.dll` in HC3's Plugins folder.
+> [!WARNING]
+> **A plugin is a program.** Once you enable it, it can do anything you can do on your PC, and HC3 can't check what it does. Only enable plugins from people you trust.
 
-HC3 finds and loads a plugin when:
-
-- it's a **.NET 10 class library** for Windows (a `.dll`, or a `.zip` if it has more files)
-- it has a **`plugin.json`** inside, like this one:
-
-```json
-{
-  "schema": 1,
-  "id": "yourname.my-plugin",
-  "name": "My Plugin",
-  "version": "1.0.0",
-  "publisher": "Your name",
-  "description": "Adds a page to HC3.",
-  "entryAssembly": "MyPlugin.dll",
-  "entryType": "MyPlugin.PluginEntry",
-  "contractVersion": "1.2",
-  "minimumHostVersion": "4.0.0"
-}
-```
-
-- `id` has only small letters, digits, dots and hyphens
-- `entryType` is a class that implements `IHc3Plugin`
-
-If a plugin doesn't load, **Settings › Plugins** says why. The kit's `README.txt` has the rest.
+**Want to make one?** In HC3, choose **Settings › Plugins › Create a plugin** for an example that builds as it is, and follow the [**plugin guide**](PLUGINS.md): setting up, every option, a complete example, packaging, testing and troubleshooting.
 
 ## Requirements
 
@@ -168,6 +144,7 @@ HC3 is **proprietary software**. It is **not open source**. This repository hold
 All product names, logos and brands mentioned by HC3 belong to their owners. HC3 isn't affiliated with, sponsored by or endorsed by any of them.
 
 When you show HC3 in a stream, video or post, please credit it as **"HC3 by Hell0W"**.
+
 
 ---
 
