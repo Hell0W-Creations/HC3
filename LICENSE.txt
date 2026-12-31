@@ -43,7 +43,7 @@ This summary is for convenience only and does not replace or limit the full Agre
 
 PHOTOSENSITIVITY AND SEIZURE WARNING
 ------------------------------------
-  • HC3 contains flashing and flickering lights, strobe effects, lightning, rapidly changing colours
+  • HC3 contains flashing and flickering lights, strobe effects, lightning, rapidly changing colors
     and contrast, fast-moving and scrolling patterns, and visuals that pulse in time with music,
     including in its backgrounds, the Visualizer (which can fill every screen at once), displays,
     visualizers, speakers, RGB lighting and stream overlays. These effects can appear at any time
@@ -62,7 +62,7 @@ PHOTOSENSITIVITY AND SEIZURE WARNING
     than adults to have these seizures; a parent or guardian must supervise their use of HC3.
   • To reduce the risk: use HC3 in a well-lit room, sit as far from the screen as you can, use a
     smaller screen, do not use it when tired or short of sleep, take regular breaks, and turn off
-    the effects you do not need (Settings, then Look & feel: Live background, React to sound and RGB
+    the effects you do not need (Settings, then Visuals: Live background, React to sound and RGB
     lighting). Turning effects off reduces, but may not remove, every flashing or moving visual.
   • HC3 shows a photosensitivity warning every time it starts, for a few seconds once it has
     finished loading and before its main window opens. You are solely responsible for reading and
