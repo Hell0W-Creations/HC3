@@ -8,6 +8,8 @@
 
 *HC3 by Hell0W*
 
+HC3 stands for **Hell0W's Codec 3**.
+
 ### [Download HC3.exe](https://github.com/Hell0W-Creations/HC3/releases/latest/download/HC3.exe)
 
 Windows 10 and 11 · 64-bit · Nothing to install
@@ -49,12 +51,12 @@ It's one program, `HC3.exe`. There's no installer to run, no account to make and
 - **Controls everywhere:** volume knobs, media keys, shortcuts you can change to any key, taskbar buttons, and song notifications while HC3 is minimized.
 
 ### The head unit
-- **A dashboard display** with a dozen styles: spectrum, peak meters, oscilloscope, analog VU, mirror and graphic EQ, chrome mirror, tuner, cassette, deep sea and Hell0W's own signature style.
+- **A dashboard display** with eight styles: Hell0W's own signature style, chrome mirror, deep sea, spectrum, peak meters, oscilloscope, graphic EQ and mirror EQ.
 - **Status lights and a live clock,** right on the unit.
 
 ### Visuals
 - **Live backgrounds** drawn on your graphics card: *Smoked* (smoke and storm clouds over a dark wood, with branching lightning that strikes on every low beat), the *EQ Deck*, and *HC3 Rip*, a nebula black hole.
-- **The Visualizer:** the background full screen, on one monitor or across all of them as one picture. It's the same size on every monitor, whatever their size and resolution, and you can line it up once so it runs straight from one to the next.
+- **The Visualizer:** the background full screen, in three modes. **Span** makes all your monitors one picture, the same size on each, and a large bolt of lightning crosses from one to the next. You can line it up once so it runs straight across their frames. **Mirror** plays the same background on every monitor. **Single Screen** shows it on one. The others go to sleep, or, with **Put other screens to sleep** switched off, stay on so you can use them meanwhile.
 - **Wet glass, your way:** every panel and menu is a pane of glass over the live background, and lights up when lightning does. Choose Crystal (clear), Blurred or Frosted in Settings › Visuals. Drops of water, large and small, bead up on the glass, join when they touch, and run down once they're heavy or your pointer comes near them, leaving a row of beads.
 - **Reacts to sound,** from HC3's own player or from anything playing on your PC.
 
