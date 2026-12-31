@@ -107,7 +107,7 @@ This summary is for convenience only and does not replace or limit the full Agre
 
 ## Photosensitivity and seizure warning
 
-- HC3 contains flashing and flickering lights, strobe effects, lightning, rapidly changing colours and contrast, fast-moving and scrolling patterns, and visuals that pulse in time with music, including in its backgrounds, the Visualizer (which can fill every screen at once), displays, visualizers, speakers, RGB lighting and stream overlays. These effects can appear at any time while HC3 is running, and in anything you capture, record, stream, cast or display from it, including on a television or other large screen.
+- HC3 contains flashing and flickering lights, strobe effects, lightning, rapidly changing colors and contrast, fast-moving and scrolling patterns, and visuals that pulse in time with music, including in its backgrounds, the Visualizer (which can fill every screen at once), displays, visualizers, speakers, RGB lighting and stream overlays. These effects can appear at any time while HC3 is running, and in anything you capture, record, stream, cast or display from it, including on a television or other large screen.
 
 - A very small percentage of people may have a seizure when exposed to certain flashing lights or visual patterns. This can happen even to people who have no history of epilepsy or seizures and do not know they have an undiagnosed condition (photosensitive epilepsy).
 
@@ -115,7 +115,7 @@ This summary is for convenience only and does not replace or limit the full Agre
 
 - Stop using HC3 immediately, look away from the screen and consult a doctor if you or anyone watching has any of these symptoms: dizziness, light-headedness, altered or blurred vision, eye or face twitching, jerking or shaking of the arms or legs, disorientation, confusion, loss of awareness, convulsions or any involuntary movement. Children and teenagers may be more likely than adults to have these seizures; a parent or guardian must supervise their use of HC3.
 
-- To reduce the risk: use HC3 in a well-lit room, sit as far from the screen as you can, use a smaller screen, do not use it when tired or short of sleep, take regular breaks, and turn off the effects you do not need (Settings, then Look & feel: Live background, React to sound and RGB lighting). Turning effects off reduces, but may not remove, every flashing or moving visual.
+- To reduce the risk: use HC3 in a well-lit room, sit as far from the screen as you can, use a smaller screen, do not use it when tired or short of sleep, take regular breaks, and turn off the effects you do not need (Settings, then Visuals: Live background, React to sound and RGB lighting). Turning effects off reduces, but may not remove, every flashing or moving visual.
 
 - HC3 shows a photosensitivity warning every time it starts, for a few seconds once it has finished loading and before its main window opens. You are solely responsible for reading and following it, for deciding whether you and anyone else can safely use or watch HC3, and for warning your viewers and audience before you show HC3's visuals in a stream, recording or video, on a television or other large screen, or in a public display. To the maximum extent permitted by law, no Creator Party is liable for any seizure, injury, illness or other effect on health experienced by you or anyone else in connection with HC3 (see Sections 22, 25 and 26).
 
