@@ -2,7 +2,7 @@
 
 Everything you need to add plugins to HC3, and to build your own.
 
-*HC3 by Hell0W · contract 1.2 · for Version 4.0.0 of HC3 and newer*
+*HC3 by Hell0W · contract 1.3 · for Version 4.0.0 of HC3 and newer*
 
 **Using plugins**
 - [Add, switch off or remove a plugin](#add-switch-off-or-remove-a-plugin)
@@ -74,7 +74,7 @@ Your plugin runs **inside HC3**, in the same process. There's no sandbox, so an 
 |---|---|
 | Plugins | `%APPDATA%\HC3\Plugins\<id>` |
 | A plugin's own data | `%LOCALAPPDATA%\HC3\PluginData\<id>` |
-| HC3's log | `%LOCALAPPDATA%\HC3\Logs\Active.log` (**Settings › About & legal › Open logs**) |
+| HC3's logs | `%LOCALAPPDATA%\HC3\Logs\Application\Active.log` (this run; `Latest.log` is the run before), and `Logs\API\Active.log` for connections (**Settings › About & legal › Open logs**) |
 
 ---
 
@@ -176,7 +176,7 @@ Your plugin runs **inside HC3**, in the same process. There's no sandbox, so an 
   "description": "Adds a page to HC3.",
   "entryAssembly": "MyPlugin.dll",
   "entryType": "MyPlugin.PluginEntry",
-  "contractVersion": "1.2",
+  "contractVersion": "1.3",
   "minimumHostVersion": "4.0.0"
 }
 ```
@@ -270,7 +270,7 @@ await Application.Current.Dispatcher.InvokeAsync(() => host.Player.Play(files));
 This is `PluginEntry.cs` from the kit. It adds a page, settings that are saved, a keyboard shortcut and a page in *How to Use*, and it builds as it is.
 
 ```csharp
-// File: PluginEntry.cs   |   HC3 plugin kit   |   Updated: December 24, 2026
+// File: PluginEntry.cs   |   HC3 plugin kit   |   Updated: December 30, 2026
 // A complete small plugin: a page under Media, its own settings, a keyboard shortcut and a page in How to Use.
 
 using System.IO;
@@ -335,6 +335,7 @@ public sealed class PluginEntry : IHc3Plugin
     {
         var file = Path.Combine(folder, "greetings.txt");
         if (!File.Exists(file)) await File.WriteAllLinesAsync(file, new[] { "Hello", "Good to see you", "Enjoy the music" }, ct);
+        if (new FileInfo(file).Length > 1024 * 1024) return new List<string> { "Hello" }; // (a list of greetings is never that large)
         var lines = (await File.ReadAllLinesAsync(file, ct)).Where(line => line.Trim().Length > 0).ToList();
         return lines.Count > 0 ? lines : new List<string> { "Hello" };
     }
@@ -351,7 +352,7 @@ internal static class Greeter
     }
 }
 
-/// <summary>The page. Styles and colours by name are HC3's own, so it looks like the rest of HC3.</summary>
+/// <summary>The page. Styles and colors by name are HC3's own, so it looks like the rest of HC3.</summary>
 public sealed class MyPage : UserControl
 {
     private readonly IPluginHost _host;
@@ -411,6 +412,7 @@ public sealed class MySettings : UserControl
 
 | Member | What it is |
 |---|---|
+| `Events` | HC3's event bus: see *host.Events* below |
 | `HostVersion`, `ContractVersion` | The versions of this HC3 and of its plugin interface (`Hc3Contract.Version` is the one you built against) |
 | `PluginDirectory` | Your plugin's own folder. **Read only:** its files are checked at every start, so a changed file means the user is asked again. |
 | `DataDirectory` | Your private folder for everything you save. It stays when the plugin is updated. |
@@ -530,9 +532,68 @@ host.Activity.Report(new PluginActivity { IsBusy = true, Progress = 0.4, Remaini
 | `bool CanRead(string link)` | Whether HC3 reads this link by itself (Apple Music, Deezer, Spotify) |
 | `Task<IReadOnlyList<MediaItem>> ReadAsync(string link, CancellationToken ct)` | The songs a link points to, with their details |
 
-### host.Log: HC3's log
+### host.Log: telling HC3 that something went wrong
 
-*`IPluginLog`*: `Info(message)`, `Warn(message, error)` and `Error(message, error)`. Each line is marked with your plugin's ID, so you can find it. Never log passwords or keys.
+*`IPluginLog`*: `Info(message)`, `Warn(message, error)` and `Error(message, error)`.
+
+HC3's own logs hold only HC3's fixed lines, so the text you pass is not written anywhere. `Warn` is recorded as the code `WRN-PLG-001` and `Error` as `ERR-PLG-001`, with the time and how often it happened; `Info` is not recorded. If you need a log of your own while you build a plugin, write one into your plugin's data folder (`%LOCALAPPDATA%\HC3\PluginData\<id>`). Never write passwords or keys.
+
+### host.Events: HC3's event bus
+
+*Since contract 1.3.* Everything that happens in HC3 outside the interface travels as a small message on one bus. A plugin can listen for HC3's messages and publish messages of its own.
+
+```csharp
+// Listen. The listener runs on the interface thread, once for each message, while a frame empties the bus.
+var listening = host.Events.Subscribe<SongChanged>(song => _title = song.Title);
+
+// Publish, from any thread. It never waits and never throws.
+host.Events.Publish(new VolumeChanged(0.5));
+
+// Stop listening (HC3 also does this for you when your plugin stops).
+listening.Dispose();
+```
+
+| `IEventBus` | Does |
+|---|---|
+| `Publish` | Puts a message on the bus. False when the row for that kind of message was full and the message was refused |
+| `Subscribe` | Listens for one kind of message. Returns an `IDisposable` that stops it |
+
+**Rules for a listener.** It must be quick and must not wait for anything: it runs inside HC3's frame. HC3 gives the bus 1 ms of every frame; what doesn't fit waits for the next one. A listener that throws, or takes longer than 4 ms three times, is switched off, and HC3 says so with a `ModuleFault` message and a line in its log. The other listeners go on.
+
+**A message** is a small `readonly record struct` that implements `IBusMessage`. It states three things about its kind:
+
+| `IBusMessage` | Means |
+|---|---|
+| `Name` | The name it is known by, such as `player:song`. Names never change; a new shape gets a new name |
+| `Delivery` | `Delivery.LatestWins`: only the newest counts, a newer one takes the place of one that waits (a volume, a position). `Delivery.EveryOne`: each one counts and waits in a row |
+| `Capacity` | How many may wait. When the row is full, the next message is refused |
+
+**HC3's own messages**
+
+| Message | Name | Delivery | Carries |
+|---|---|---|---|
+| `SongChanged` | `player:song` | Every one | `Title`, `Artist`, `Seconds` of the song that is the current one now (an empty title: none) |
+| `PlayerStateChanged` | `player:state` | Latest wins | `IsPlaying` |
+| `VolumeChanged` | `player:volume` | Latest wins | `Volume`, 0 to 1 |
+| `LibraryChanged` | `library:changed` | Latest wins | `Songs`: how many the library has now |
+| `ThemeChanged` | `theme:changed` | Latest wins | `Id` of the theme that is active now |
+| `PlanChanged` | `plan:changed` | Latest wins | `Number`: goes up by one each time HC3 works out anew what it draws |
+| `PackInstalled` | `pack:installed` | Every one | `Id`, `Name`, `Version` of a pack in the user's folder that was checked and can be used |
+| `PackRemoved` | `pack:removed` | Every one | `Id` of a pack whose file is gone |
+| `PackError` | `pack:error` | Every one | `File` and `Reason`: a file in the user's folder that is not a pack HC3 can use |
+| `ModuleFault` | `module:fault` | Every one | `Module` and `Reason`: a module, a script or a listener that was switched off |
+| `ScriptMessage` | `script:message` | Every one | `Script`, `Kind` and `Json`: what a script said to HC3 |
+
+Your own message is made the same way. Give it a name that begins with your plugin's ID:
+
+```csharp
+public readonly record struct BeatDetected(double Strength) : IBusMessage
+{
+    public static string Name => "com.example.myplugin:beat";
+    public static Delivery Delivery => Delivery.LatestWins;
+    public static int Capacity => 1;
+}
+```
 
 ### MediaItem: a song or video
 
@@ -572,6 +633,8 @@ Every part except `Title` is optional.
 | `AddCommandLineExtension(ICommandLineExtension)` | Options for `HC3.exe`, and `hc3://` links |
 | `AddScriptRuntime(IScriptRuntime)` | Runs the scripts of custom connectors |
 | `AddUpdateSource(IUpdateSource)` | Lists what your plugin keeps up to date, in **Settings › Updates** |
+| `AddTheme(themeJson)` | A theme: a whole look as data, in **Settings › Visuals › Theme** |
+| `AddParticles(ParticleContribution)` | A kind of particle a theme's presets can name |
 
 ### Pages, settings, help and shortcuts
 
@@ -684,6 +747,75 @@ sealed class MyRoutes(IPluginHost host) : IApiExtension
 > [!IMPORTANT]
 > An `hc3://` link can come from **any web page**, and a call to the web API from another program. Check everything you're given, and never delete, pay for or send anything without asking the user.
 
+### Themes and particles: a look as data
+
+A theme is a JSON text (`theme.json`). It names a background, says whether HC3's panels are glass, and lists what the user may set. HC3 builds **Settings › Visuals** from it: a card for the background's controls, one for **Particles** and one for **Effects**. A theme never runs code. The same text works as a file in the user's `User-Packs\Themes` folder; `AddTheme` is for a plugin that brings its own.
+
+```csharp
+host.Contributions.AddParticles(new ParticleContribution("myplugin.dust",
+    """{ "name": "myplugin.dust", "gravity": 0.0, "size": 0.3 }"""));
+host.Contributions.AddTheme(DustyTheme); // the text of example 1 below, kept in your code as a string
+```
+
+**Example 1, declared particles (Static Dust).** A theme with HC3's chart background, glass panels, and two kinds of particles: dust of its own that lies still (HC3 itself offers Raindrops, Embers and Diamond Dust; Static Dust is this example, declared as data), and raindrops. Each has its Spawn count; a preset has no other kind of control.
+
+```json
+{
+  "schema": 1, "id": "myplugin.dusty", "name": "Dusty",
+  "background": { "scene": "chart", "controls": [] },
+  "surface": "glass",
+  "modules": {
+    "particles": { "default": "dust", "presets": [
+      { "id": "dust", "name": "Static Dust", "simulation": "myplugin.dust", "mask": "height",
+        "physics": { "gravity": 0.0, "size": 0.3 },
+        "controls": [
+          { "id": "amount", "label": "Spawn count", "type": "percent", "default": 60, "drives": "sim.amount", "from": 0, "to": 1 } ] },
+      { "id": "raindrops", "name": "Raindrops", "simulation": "drops", "mask": "height",
+        "physics": { "gravity": 1.0 },
+        "controls": [
+          { "id": "amount", "label": "Spawn count", "type": "percent", "default": 100, "drives": "sim.amount", "from": 0, "to": 1 } ] } ] },
+    "effects": { "default": "crystal", "profiles": [
+      { "id": "crystal", "name": "Crystal Glass", "shader": "glass-pane", "reads": ["height"],
+        "controls": [
+          { "id": "blur", "label": "Glass Blur %", "type": "range", "min": 0, "max": 12, "step": 1, "unit": "%", "default": 8, "drives": "shader.blur" } ] } ] }
+  }
+}
+```
+
+**Example 2, a shader module (Heat Haze).** A profile may name a shader that isn't HC3's own, and controls for the inputs that shader declares:
+
+```json
+"effects": { "default": "heat-haze", "profiles": [
+  { "id": "heat-haze", "name": "Heat Haze", "shader": "heat-haze", "reads": [],
+    "controls": [
+      { "id": "shimmer", "label": "Shimmer", "type": "percent", "default": 40, "drives": "shader.shimmer", "from": 0, "to": 1 } ] } ] }
+```
+
+This version of HC3 has one shader, `glass-pane`, and takes no shader from a plugin or a pack yet. A theme that names another one loads without an error, is listed as *Needs "heat-haze"*, and can't be chosen. The same goes for a scene or a simulation that isn't there. Nothing breaks, and the theme becomes available by itself once what it needs is.
+
+**What HC3 has.** Scenes: `smoke` (input `scene.color`), `eqdeck`, `rip`, `chart`. Simulations: `drops`, `fireflies` (what HC3 calls Embers), `diamond-dust`, and what `AddParticles` adds. Shaders: `glass-pane` (inputs `shader.thickness` 5 to 300, `shader.blur` 0 to 12, `shader.tint` a color, `shader.veil` 0 to 1; reads the `height` mask).
+
+| Type | What it is |
+|---|---|
+| `ThemeManifest` | The whole theme: `Schema` (1), `Id` (lower case letters, digits, `.` and `-`), `Name`, `Background`, `Surface`, `Modules` |
+| `BackgroundSpec` | `Scene`: the name of the background. `Controls`: what the user may set of it |
+| `SurfaceKind` | `Glass`, or `None`: no glass, and so no Particles and no Effects |
+| `ModuleSet` | `Particles` and `Effects`; either may be missing |
+| `ParticlesSpec` | `Default`: the ID of the preset the theme comes with. `Presets`: the kinds it allows |
+| `ParticlePreset` | `Id`, `Name`, `Simulation`, `Mask` (`height`), `Physics` (fixed numbers such as `gravity` and `size`; no control can change them), `Controls` |
+| `EffectsSpec` | `Default`, and `Profiles`: the kinds of surface it allows |
+| `EffectProfile` | `Id`, `Name`, `Shader`, `Reads` (the masks its shader uses), `Controls` |
+| `ControlSpec` | One control: `Id`, `Label`, `Type`, `Drives`, `Default`, and for a slider `Min`, `Max`, `Step`, `Unit`. `From` and `To` are what the ends of a percent mean to the module. `Choices` are the entries of a drop-down. `Clamp(value)` gives the nearest value the control can have, `Map(value)` what the module is handed |
+| `ControlType` | `Toggle` (a switch), `Percent` and `Range` (sliders), `Choice` (a drop-down), `Color` (`#RRGGBB`) |
+| `ChoiceSpec` | One entry of a drop-down: `Id`, `Name`, and the `Value` the module gets when it is chosen |
+| `ThemeChoices` | What the user chose in one theme, as HC3 saves it: `ParticlesOn`, `ParticlePreset`, `EffectsOn`, `EffectProfile`, and `Values` by control. `Value(key, control)` reads one, clamped, or the control's default |
+| `ShaderInput` | An input a scene or shader declares: `Name`, `Min`, `Max`, `Default` |
+| `ParticleContribution` | `Name`: what a preset's `simulation` names. `Definition`: JSON with its numbers (`gravity`, `size`, `flowVelocity`, `drift`). HC3's own simulator runs it |
+
+**Rules HC3 enforces.** A control drives exactly one thing. In a preset that is `sim.amount`; in a profile or a background, an input its shader or scene declares. A control that names anything else (a physics value, an input nobody declares) is dropped with a warning in the log, and the rest of the theme still loads. A theme has at most 8 controls per section, 16 presets, 16 profiles and 32 entries per drop-down, and its text is at most 1 MB. A saved value that is out of range is clamped; one for a control that no longer exists is ignored.
+
+**When the theme or a choice changes**, HC3 publishes `ThemeChanged` and `PlanChanged` on `host.Events`.
+
 ### Things your plugin keeps up to date
 
 Does your plugin use data files or programs that get newer versions? `IUpdateSource` lists them in **Settings › Updates**, under *Plugins / Other*: `Items`, `Changed` (raise it when `Items` changed), `LooksByItself`, `CheckAsync(ct)`, `UpdateAsync(ids, ct)` and `SetAutomatic(id, on)`.
@@ -703,7 +835,7 @@ Only download after the user agreed, only over `https://`, and check what arrive
 
 ## 8. Looking like HC3
 
-Use HC3's own styles and colours by name, and your page follows its look:
+Use HC3's own styles and colors by name, and your page follows its look:
 
 ```xml
 <Border Style="{DynamicResource Panel}" Padding="20">
@@ -723,13 +855,13 @@ In code: `button.SetResourceReference(FrameworkElement.StyleProperty, "PrimaryBu
 | Buttons | `PrimaryButton` `GhostButton` `DangerButton` `IconButton` `LinkButton` |
 | Text (`TextBlock`) | `CardTitle` `HelpText` `StatLabel` |
 | Fields and switches | `InputBox` (`TextBox`), `ToggleSwitch` (`CheckBox`), `Segment` and `Pill` (`RadioButton`), `SlimProgress` (`ProgressBar`) |
-| Colours | `TextBrush` `MutedBrush` `FaintBrush` `AccentBrush` `AccentBrightBrush` `LineBrush` `BgBrush` `RaisedBrush` `FieldBrush` `SuccessBrush` `WarnBrush` `DangerBrush` |
+| Colors | `TextBrush` `MutedBrush` `FaintBrush` `AccentBrush` `AccentBrightBrush` `LineBrush` `BgBrush` `RaisedBrush` `FieldBrush` `SuccessBrush` `WarnBrush` `DangerBrush` |
 | Fonts | `UiFont` `DisplayFont` |
 | An icon | A `ContentControl` with the style `Icon` and a 24 × 24 `Geometry` as its content |
 | Converters (`StaticResource`) | `BoolToVis` `InverseBoolToVis` `AnyToVis` `ZeroToVis` `NullToVis` `Eq` `UrlToImage` |
 
 - XAML works as usual: add a WPF *User Control* to your project and return it from `Create`.
-- Prefer `DynamicResource` to `StaticResource` for styles and colours: a name that isn't there leaves the plain look instead of an error.
+- Prefer `DynamicResource` to `StaticResource` for styles and colors: a name that isn't there leaves the plain look instead of an error.
 - Leave your page's own background empty, so HC3's live background shows through.
 - HC3 can be scaled, and moves between screens. Let your page size itself; don't fix its height.
 
@@ -793,13 +925,14 @@ dotnet build -c Release; Copy-Item bin\MyPlugin.zip "$env:APPDATA\HC3\Plugins\"
 | `contractVersion` | The plugin interface you built against | Only when you take a new `HC3.Plugin.Abstractions.dll` from a newer kit |
 | `minimumHostVersion` | The oldest HC3 it runs on | When you use something that's only in a newer HC3 |
 
-**When does a plugin still work?** When the first number of `contractVersion` is the same as HC3's, and the second isn't higher. A plugin made for 1.0 runs on 1.2. One made for 1.2 doesn't run on 1.1. The second number goes up when something is added; the first only when something that exists changes.
+**When does a plugin still work?** When the first number of `contractVersion` is the same as HC3's, and the second isn't higher. A plugin made for 1.0 runs on 1.3. One made for 1.3 doesn't run on 1.2. The second number goes up when something is added; the first only when something that exists changes.
 
 | Contract | Added |
 |---|---|
 | 1.0 | The first one (Version 4.0.0 of HC3) |
 | 1.1 | `AddUpdateSource` |
 | 1.2 | `AskWhenReadyAsync`, `PluginQuestion.Parts`, and `SourceCode` and `Progress` of `UpdateItem` |
+| 1.3 | `host.Events` (HC3's event bus) and its messages; `AddTheme`, `AddParticles` and the theme types |
 
 **A new HC3 came out?** Choose **Create a plugin** again. It brings the kit's DLL and guides up to date and leaves your files alone. Then build your plugin again and test it.
 
